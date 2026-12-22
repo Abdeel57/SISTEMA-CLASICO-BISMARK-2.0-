@@ -109,6 +109,7 @@ export interface PaymentMethodDTO {
   cardNumber?: string | null;
   // Usuario del método (monederos de EE. UU.): $cashtag, @usuario, correo…
   handle?: string | null;
+  cardNetwork?: string | null;
   concept?: string | null;
   instructions?: string | null;
 }
@@ -141,6 +142,7 @@ export interface RiferoProfileDTO {
   logoScale: number;
   logoGlow: boolean;
   publicDarkMode: boolean; // tema oscuro de la página pública (lo elige el rifero)
+  brandMetallic: boolean;
   payHolderName: string | null;
   payBank: string | null;
   payClabe: string | null;
@@ -151,6 +153,7 @@ export interface RiferoProfileDTO {
   payWhatsappCountry: string; // ISO 'MX' | 'US'
   payWhatsappName: string | null; // quién recibe los comprobantes
   paymentMethods: PaymentMethodDTO[];
+  payBadges: string[];
   faqs: FaqItemDTO[];
   defaultReserveMinutes: number;
   allowProofUpload: boolean;
@@ -193,6 +196,7 @@ export interface PublicRiferoDTO {
   logoScale: number;
   logoGlow: boolean;
   publicDarkMode: boolean; // tema oscuro de la página pública
+  brandMetallic: boolean;
   verified: boolean;
   // Pixel de Facebook (Meta) que deben cargar las páginas públicas. Null = ninguno.
   facebookPixelId: string | null;
@@ -201,6 +205,73 @@ export interface PublicRiferoDTO {
   currency: Currency;
   faqs: FaqItemDTO[];
   raffles: PublicRaffleSummaryDTO[];
+  articles?: PublicArticleDTO[];
+}
+
+// ── Artículos a la venta ─────────────────────────────────────
+export type DeliveryMethod = 'PICKUP' | 'SHIPPING';
+export type DeliveryStatus = 'PENDING' | 'DELIVERED';
+
+export interface ShippingAddressDTO {
+  street: string;
+  neighborhood: string | null;
+  city: string;
+  state: string;
+  zip: string;
+  references: string | null;
+}
+
+export interface ArticleImageDTO {
+  id: string;
+  url: string;
+  sortOrder: number;
+}
+
+// Lo que ve el comprador.
+export interface PublicArticleDTO {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number; // precio por pieza
+  ticketsPerUnit: number; // boletos de regalo por pieza
+  maxPerOrder: number | null; // null = tope del sistema
+  pricingTiers: PriceTier[]; // promociones por cantidad de PIEZAS
+  pricingBundles: PriceBundle[];
+  allowPickup: boolean;
+  pickupInfo: string | null;
+  allowShipping: boolean;
+  shippingCost: number; // 0 = envío gratis
+  images: ArticleImageDTO[];
+}
+
+// Panel del rifero.
+export interface ArticleDTO extends PublicArticleDTO {
+  reserveMinutes: number | null; // null = el de la rifa elegida
+  paymentMethodIds: string[]; // vacío = todos los métodos del sitio
+  hidden: boolean;
+  sortOrder: number;
+  soldQty: number; // piezas en órdenes pagadas
+  pendingQty: number; // piezas en órdenes apartadas / en revisión
+  createdAt: string;
+}
+
+// Artículo comprado dentro de una orden: FOTO del momento de la compra.
+export interface OrderArticleDTO {
+  id: string | null; // null si el artículo se borró después
+  name: string;
+  quantity: number;
+  tickets: number; // boletos de regalo que dio la compra
+  subtotal: number; // precio de los artículos (sin envío)
+  imageUrl: string | null;
+  deliveryMethod: DeliveryMethod;
+  shippingCost: number;
+  shippingAddress: ShippingAddressDTO | null;
+  pickupInfo: string | null;
+  deliveryStatus: DeliveryStatus;
+  deliveredAt: string | null;
+  // Métodos de pago del artículo (vacío = todos los del sitio). Si alguno ya no
+  // existe, quien lo use debe caer a todos.
+  paymentMethodIds: string[];
 }
 
 export interface RaffleImageDTO {
@@ -276,6 +347,7 @@ export interface PublicRaffleSummaryDTO {
   drawDate: string | null;
   // "Próximamente": se anuncia en el perfil pero aún no se puede comprar.
   comingSoon: boolean;
+  maxTicketsPerOrder: number | null;
 }
 
 export interface PublicRaffleDTO extends RaffleDTO {
@@ -298,6 +370,7 @@ export interface PublicRaffleDTO extends RaffleDTO {
     whatsappCountry: string; // ISO 'MX' | 'US' (lada del wa.me)
     whatsappName: string | null; // quién atiende ese número
     methods?: PaymentMethodDTO[];
+    badges?: string[];
   };
 }
 
@@ -351,6 +424,7 @@ export interface OrderDTO {
   digitalTicketCode: string | null;
   // Vendedor atribuido (null = venta directa).
   seller: OrderSellerDTO | null;
+  article: OrderArticleDTO | null;
   createdAt: string;
 }
 
@@ -376,6 +450,7 @@ export interface OrderReceiptDTO {
   paymentProfile: PublicRaffleDTO['paymentProfile'];
   riferoWhatsapp: string | null;
   riferoPublicName: string;
+  article: OrderArticleDTO | null;
 }
 
 export interface PaymentProofDTO {
@@ -421,6 +496,7 @@ export interface DigitalTicketDTO {
   riferoVerified: boolean;
   primaryColor: string;
   secondaryColor: string;
+  brandMetallic: boolean;
   logoScale: number;
   logoGlow: boolean;
   // Pago: folio de la orden (para subir comprobante), precio unitario, vencimiento,
@@ -431,6 +507,7 @@ export interface DigitalTicketDTO {
   allowProofUpload: boolean;
   riferoWhatsapp: string | null;
   paymentProfile: PublicRaffleDTO['paymentProfile'];
+  article: OrderArticleDTO | null;
 }
 
 export interface ValidationResultDTO {

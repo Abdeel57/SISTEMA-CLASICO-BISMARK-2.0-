@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SLUG_REGEX, RESERVED_SLUGS, LIMITS } from './constants.js';
+import { SLUG_REGEX, RESERVED_SLUGS, LIMITS, CARD_NETWORKS, PAY_BADGES } from './constants.js';
 
 // ── Auth ────────────────────────────────────────────────────
 // El acceso es solo para el administrador del sitio: usuario + contraseña.
@@ -62,6 +62,7 @@ export const paymentMethodSchema = z.object({
   // Usuario del método para monederos de EE. UU. que no usan CLABE ni tarjeta:
   // $cashtag de Cash App, @usuario de Venmo, correo/teléfono de Zelle o PayPal.
   handle: z.string().max(80).optional().or(z.literal('')),
+  cardNetwork: z.enum(CARD_NETWORKS).optional().or(z.literal('')),
   concept: z.string().max(120).optional().or(z.literal('')),
   instructions: z.string().max(500).optional().or(z.literal('')),
 });
@@ -93,6 +94,7 @@ export const updateRiferoSchema = z.object({
   templateKey: z.string().max(40).optional(),
   logoScale: z.number().int().min(50).max(250).optional(), // % del tamaño base del logo
   logoGlow: z.boolean().optional(), // halo de color detrás del logo
+  brandMetallic: z.boolean().optional(),
   publicDarkMode: z.boolean().optional(), // tema oscuro de la página pública
   payHolderName: z.string().max(120).optional(),
   payBank: z.string().max(80).optional(),
@@ -104,6 +106,7 @@ export const updateRiferoSchema = z.object({
   payWhatsappCountry: waCountrySchema.optional(),
   payWhatsappName: z.string().max(60).optional().or(z.literal('')),
   paymentMethods: z.array(paymentMethodSchema).max(6).optional(),
+  payBadges: z.array(z.enum(PAY_BADGES)).max(PAY_BADGES.length).optional(),
   faqs: z.array(faqItemSchema).max(10).optional(),
   defaultReserveMinutes: z.number().int().min(5).max(10080).optional(),
   allowProofUpload: z.boolean().optional(),
@@ -269,6 +272,90 @@ export const reserveTicketsSchema = z.object({
   giftNumbers: z.array(z.number().int().nonnegative()).max(100_000).optional(),
 });
 export type ReserveTicketsInput = z.infer<typeof reserveTicketsSchema>;
+
+// ── Artículos a la venta ────────────────────────────────────
+// Promociones propias del artículo (por PIEZAS, no por boletos).
+export const articleTierSchema = z.object({
+  minQty: z.number().int().min(2, 'El nivel aplica desde 2 piezas').max(LIMITS.maxArticleQtyPerOrder),
+  unitPrice: z.number().int().min(0).max(1_000_000),
+});
+export const articleBundleSchema = z.object({
+  qty: z.number().int().min(2, 'El paquete es de 2 piezas o más').max(LIMITS.maxArticleQtyPerOrder),
+  price: z.number().int().min(0).max(1_000_000),
+});
+
+const articleBaseSchema = z.object({
+  name: z.string().trim().min(2, 'Escribe el nombre del artículo').max(80, 'Máximo 80 caracteres'),
+  description: z.string().max(1000, 'Máximo 1,000 caracteres').optional().or(z.literal('')),
+  price: z.number().int().min(1, 'Escribe un precio válido').max(1_000_000),
+  ticketsPerUnit: z.number().int().min(1, 'Mínimo 1 boleto').max(LIMITS.maxTicketsPerOrderHardCap),
+  // null = sin tope propio (aplica el tope del sistema).
+  maxPerOrder: z.number().int().min(1).max(LIMITS.maxArticleQtyPerOrder).nullable().optional(),
+  pricingTiers: z.array(articleTierSchema).max(12).optional(),
+  pricingBundles: z.array(articleBundleSchema).max(12).optional(),
+  allowPickup: z.boolean(),
+  pickupInfo: z.string().max(300, 'Máximo 300 caracteres').optional().or(z.literal('')),
+  allowShipping: z.boolean(),
+  shippingCost: z.number().int().min(0).max(100_000).optional(),
+  // null = el tiempo de apartado de la rifa elegida.
+  reserveMinutes: z.number().int().min(5).max(10080).nullable().optional(),
+  // Vacío = acepta todos los métodos de pago del sitio.
+  paymentMethodIds: z.array(z.string().min(1).max(40)).max(20).optional(),
+  hidden: z.boolean().optional(),
+  images: z.array(imageUrl).max(LIMITS.maxArticleImages).optional(),
+});
+
+const deliveryRequired = {
+  message: 'Activa al menos una forma de entrega (recoger o envío)',
+  path: ['allowPickup'] as (string | number)[],
+};
+export const createArticleSchema = articleBaseSchema.refine((d) => d.allowPickup || d.allowShipping, deliveryRequired);
+export type CreateArticleInput = z.infer<typeof createArticleSchema>;
+// En la edición pueden venir solo algunos campos: la regla de entrega se vuelve a
+// revisar en el servidor ya combinada con lo guardado.
+export const updateArticleSchema = articleBaseSchema
+  .partial()
+  .refine((d) => d.allowPickup !== false || d.allowShipping !== false, deliveryRequired);
+export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+
+export const reorderArticlesSchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(500) });
+
+export const DELIVERY_METHODS = ['PICKUP', 'SHIPPING'] as const;
+export const DELIVERY_STATUSES = ['PENDING', 'DELIVERED'] as const;
+
+// Dirección de envío (solo cuando el cliente elige envío a domicilio).
+export const shippingAddressSchema = z.object({
+  street: z.string().trim().min(3, 'Escribe calle y número').max(120),
+  neighborhood: z.string().trim().max(80).optional().or(z.literal('')),
+  city: z.string().trim().min(2, 'Escribe tu ciudad o municipio').max(80),
+  state: z.string().trim().min(2, 'Selecciona tu estado').max(60),
+  zip: z.string().trim().regex(/^\d{5}$/, 'El código postal es de 5 dígitos'),
+  references: z.string().trim().max(200).optional().or(z.literal('')),
+});
+export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
+
+// Compra de un artículo: los boletos de regalo se eligen en la rifa `raffleId`.
+export const reserveArticleSchema = z
+  .object({
+    raffleId: z.string().min(1).max(40),
+    quantity: z.number().int().min(1, 'Elige al menos 1 pieza').max(LIMITS.maxArticleQtyPerOrder),
+    buyer: buyerSchema,
+    ticketNumbers: z
+      .array(z.number().int().nonnegative())
+      .min(1, 'Elige tus números')
+      .max(LIMITS.maxTicketsPerOrderHardCap, `Máximo ${LIMITS.maxTicketsPerOrderHardCap} boletos por orden`),
+    giftNumbers: z.array(z.number().int().nonnegative()).max(100_000).optional(),
+    sellerCode: z.string().max(20).optional().or(z.literal('')),
+    deliveryMethod: z.enum(DELIVERY_METHODS),
+    shippingAddress: shippingAddressSchema.optional(),
+  })
+  .refine((d) => d.deliveryMethod !== 'SHIPPING' || !!d.shippingAddress, {
+    message: 'Escribe la dirección de envío',
+    path: ['shippingAddress'],
+  });
+export type ReserveArticleInput = z.infer<typeof reserveArticleSchema>;
+
+export const updateDeliverySchema = z.object({ status: z.enum(DELIVERY_STATUSES) });
 
 export const reserveManualSchema = z.object({
   ticketNumbers: z.array(z.number().int().nonnegative()).min(1).max(10000),

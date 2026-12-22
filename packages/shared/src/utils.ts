@@ -1,4 +1,4 @@
-import { RESERVED_SLUGS, SLUG_REGEX, PHONE_COUNTRIES, DEFAULT_COUNTRY, type CountryCode } from './constants.js';
+import { RESERVED_SLUGS, SLUG_REGEX, PHONE_COUNTRIES, DEFAULT_COUNTRY, LIMITS, type CountryCode } from './constants.js';
 import { intlLocale, type Currency, type Locale } from './i18n.js';
 
 // ── Slug ────────────────────────────────────────────────────
@@ -143,13 +143,103 @@ export interface WaTemplateVars {
   paymentUrl?: string; // liga a "Métodos de pago" de la página (opcional)
   giftNumbers?: string; // boletos de regalo (oportunidades), ya formateados. Vacío = sin línea.
   locale?: Locale; // idioma del sitio ("Modo USA"). Default español.
+  // Compra de un artículo: "Gorra oficial ×2" y cómo se entrega. Vacío = sin línea.
+  articleLine?: string;
+  deliveryLine?: string;
+}
+
+// ── Artículos a la venta ────────────────────────────────────
+// "Gorra oficial ×2": el nombre del artículo con su cantidad.
+export function articleQtyLabel(name: string, quantity: number): string {
+  return `${name} ×${quantity}`;
+}
+
+// Dirección en una sola línea, para el panel, los reportes y WhatsApp.
+export function formatShippingAddress(
+  a:
+    | {
+        street: string;
+        neighborhood?: string | null;
+        city: string;
+        state: string;
+        zip: string;
+        references?: string | null;
+      }
+    | null
+    | undefined,
+): string {
+  if (!a) return '';
+  const main = [a.street, a.neighborhood, a.city, a.state, a.zip ? `CP ${a.zip}` : null]
+    .map((s) => (s ?? '').trim())
+    .filter(Boolean)
+    .join(', ');
+  const refs = (a.references ?? '').trim();
+  return refs ? `${main} (${refs})` : main;
+}
+
+// Cómo se entrega el artículo, en el idioma del sitio. Con envío incluye la dirección.
+export function deliveryText(
+  method: 'PICKUP' | 'SHIPPING',
+  locale: Locale | undefined,
+  address?: Parameters<typeof formatShippingAddress>[0],
+): string {
+  const en = locale === 'en';
+  if (method === 'SHIPPING') {
+    const where = formatShippingAddress(address);
+    const label = en ? 'Home delivery' : 'Envío a domicilio';
+    return where ? `${label}: ${where}` : label;
+  }
+  return en ? 'Pick up in person' : 'Recoger en persona';
+}
+
+// Líneas del artículo para los mensajes de WhatsApp ({} si la orden no es compra
+// de artículo).
+export function articleWaLines(
+  article:
+    | {
+        name: string;
+        quantity: number;
+        deliveryMethod: 'PICKUP' | 'SHIPPING';
+        shippingAddress?: Parameters<typeof formatShippingAddress>[0];
+      }
+    | null
+    | undefined,
+  locale: Locale | undefined,
+): Pick<WaTemplateVars, 'articleLine' | 'deliveryLine'> {
+  if (!article) return {};
+  return {
+    articleLine: articleQtyLabel(article.name, article.quantity),
+    deliveryLine: deliveryText(article.deliveryMethod, locale, article.shippingAddress),
+  };
+}
+
+// Tope de boletos de una orden en la rifa: el suyo, sin pasar el del sistema.
+export function raffleTicketCap(raffleMaxTickets: number | null | undefined): number {
+  return Math.min(raffleMaxTickets ?? LIMITS.maxTicketsPerOrderHardCap, LIMITS.maxTicketsPerOrderHardCap);
+}
+
+// Piezas máximas de un artículo en un pedido: su propio tope y el del sistema,
+// sin que los boletos de regalo (piezas × boletos por pieza) pasen del tope de
+// boletos por orden de la rifa. 0 = ni una pieza cabe en esa rifa.
+export function articleQtyCap(
+  article: { maxPerOrder?: number | null; ticketsPerUnit: number },
+  raffleMaxTickets?: number | null,
+): number {
+  return Math.min(
+    article.maxPerOrder ?? LIMITS.maxArticleQtyPerOrder,
+    LIMITS.maxArticleQtyPerOrder,
+    Math.floor(raffleTicketCap(raffleMaxTickets) / Math.max(1, article.ticketsPerUnit)),
+  );
 }
 
 // Etiquetas de los mensajes de WhatsApp, por idioma.
 const WA = {
   es: {
     reserved: '🎟️ *¡APARTÉ MIS BOLETOS!*',
+    reservedArticle: '🛍️ *¡APARTÉ MI COMPRA!*',
     paid: '✅ *¡YA REALICÉ MI PAGO!*',
+    article: 'Artículo',
+    delivery: 'Entrega',
     raffle: 'Rifa',
     name: 'Nombre',
     phone: 'Teléfono',
@@ -165,7 +255,10 @@ const WA = {
   },
   en: {
     reserved: '🎟️ *I RESERVED MY TICKETS!*',
+    reservedArticle: '🛍️ *I RESERVED MY PURCHASE!*',
     paid: '✅ *I ALREADY SENT MY PAYMENT!*',
+    article: 'Item',
+    delivery: 'Delivery',
     raffle: 'Giveaway',
     name: 'Name',
     phone: 'Phone',
@@ -187,7 +280,8 @@ const WA = {
 export function waReserveMessage(v: WaTemplateVars): string {
   const w = WA[v.locale === 'en' ? 'en' : 'es'];
   const lines = [
-    w.reserved,
+    v.articleLine ? w.reservedArticle : w.reserved,
+    v.articleLine ? `🛍️ *${w.article}:* ${v.articleLine}` : null,
     `📌 *${w.raffle}:* ${v.raffleName}`,
     '',
     v.buyerName ? `👤 *${w.name}:* ${v.buyerName}` : null,
@@ -195,6 +289,7 @@ export function waReserveMessage(v: WaTemplateVars): string {
     v.buyerState ? `📍 *${w.state}:* ${v.buyerState}` : null,
     `🔢 *${w.tickets}:* ${v.ticketNumbers}`,
     v.giftNumbers ? `🎁 *${w.gifts}:* ${v.giftNumbers}` : null,
+    v.deliveryLine ? `🚚 *${w.delivery}:* ${v.deliveryLine}` : null,
     `💵 *${w.totalToPay}:* ${v.total}`,
     `🧾 *${w.code}:* ${v.orderCode}`,
     v.paymentUrl ? '' : null,
@@ -211,6 +306,7 @@ export function waProofMessage(v: WaTemplateVars): string {
   const w = WA[v.locale === 'en' ? 'en' : 'es'];
   const lines = [
     w.paid,
+    v.articleLine ? `🛍️ *${w.article}:* ${v.articleLine}` : null,
     `📌 *${w.raffle}:* ${v.raffleName}`,
     '',
     v.buyerName ? `👤 *${w.name}:* ${v.buyerName}` : null,
@@ -218,6 +314,7 @@ export function waProofMessage(v: WaTemplateVars): string {
     v.buyerState ? `📍 *${w.state}:* ${v.buyerState}` : null,
     `🔢 *${w.tickets}:* ${v.ticketNumbers}`,
     v.giftNumbers ? `🎁 *${w.gifts}:* ${v.giftNumbers}` : null,
+    v.deliveryLine ? `🚚 *${w.delivery}:* ${v.deliveryLine}` : null,
     `💵 *${w.total}:* ${v.total}`,
     `🧾 *${w.code}:* ${v.orderCode}`,
     '',
@@ -280,7 +377,7 @@ export function waTicketReadyMessage(v: WaTicketReadyVars): string {
 
 // ── URLs / subdominios ──────────────────────────────────────
 export interface PublicUrlConfig {
-  rootDomain: string; // bismark.com
+  rootDomain: string; // ej. midominio.com
   useSubdomains: boolean; // true en prod
   protocol?: string; // https
 }

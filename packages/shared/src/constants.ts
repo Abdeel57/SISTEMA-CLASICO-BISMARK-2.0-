@@ -62,6 +62,8 @@ export const LIMITS = {
   maxTicketsHardCap: 1_000_000, // tope de seguridad del sistema (boletos por rifa)
   maxTicketsPerOrderHardCap: 1000, // tope duro de boletos en una sola orden
   defaultReserveMinutes: 120,
+  maxArticleQtyPerOrder: 100,
+  maxArticleImages: 6,
 } as const;
 
 // Preguntas frecuentes por defecto de la página pública. Se muestran mientras
@@ -217,3 +219,14 @@ export const MEXICAN_STATES = [
   'Yucatán',
   'Zacatecas',
 ] as const;
+
+// ── Logos de pago ────────────────────────────────────────────
+// Red de la tarjeta que el rifero elige para un método (logo abajo a la derecha
+// de la tarjeta). Vacío = sin red.
+export const CARD_NETWORKS = ['visa', 'mastercard', 'amex', 'discover'] as const;
+export type CardNetwork = (typeof CARD_NETWORKS)[number];
+
+// Pasarelas que el rifero puede mostrar como insignias «Aceptamos». Bismark no
+// cobra con ellas: solo avisan al comprador; el cobro se acuerda por WhatsApp.
+export const PAY_BADGES = ['stripe', 'klarna', 'afterpay', 'amazonpay', 'googlepay', 'samsungpay'] as const;
+export type PayBadge = (typeof PAY_BADGES)[number];

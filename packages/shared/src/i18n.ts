@@ -138,6 +138,12 @@ export const MESSAGES = {
   'pay.clabe': { es: 'CLABE', en: 'CLABE' },
   'pay.card': { es: 'Tarjeta', en: 'Card' },
   'pay.concept': { es: 'Concepto', en: 'Reference' },
+  'pay.accepts': { es: 'También aceptamos', en: 'We also accept' },
+  'pay.acceptsOnly': { es: 'Aceptamos', en: 'We accept' },
+  'pay.acceptsHint': {
+    es: 'Escríbenos por WhatsApp para pagar con alguno de estos.',
+    en: 'Message us on WhatsApp to pay with any of these.',
+  },
   'pay.instructions': { es: 'Instrucciones', en: 'Instructions' },
 
   // ── Formulario del comprador ──
@@ -462,6 +468,108 @@ export const MESSAGES = {
   },
   'install.cta': { es: 'Instalar', en: 'Install' },
   'offline.banner': { es: 'Sin conexión', en: 'Offline' },
+  // ── Artículos a la venta (página principal) ──
+  'articles.title': { es: 'Artículos a la venta', en: 'Items for sale' },
+  'articles.giftBadge': { es: '+{n} {noun} de regalo', en: '+{n} free {noun}' },
+  'articles.giftBadgeShort': { es: '+{n} {noun}', en: '+{n} {noun}' },
+  'articles.buy': { es: 'Comprar', en: 'Buy' },
+  'articles.unavailable': { es: 'No disponible por ahora', en: 'Not available right now' },
+  'articles.noRaffles': {
+    es: 'Por ahora no hay rifas abiertas para canjear tus boletos de regalo. Vuelve pronto.',
+    en: 'There are no open giveaways to use your free tickets right now. Check back soon.',
+  },
+  'articles.quantity': { es: 'Cantidad', en: 'Quantity' },
+  'articles.less': { es: 'Quitar uno', en: 'Remove one' },
+  'articles.more': { es: 'Agregar uno', en: 'Add one' },
+  'articles.youGet': { es: 'Recibes {n} {noun} de regalo', en: 'You get {n} free {noun}' },
+  'articles.pickRaffle': { es: '¿En qué rifa quieres tus boletos?', en: 'Which giveaway do you want your tickets for?' },
+  'articles.forRaffle': { es: 'Tus boletos de regalo son para', en: 'Your free tickets are for' },
+  'articles.pickNumbers': { es: 'Elegir mis números', en: 'Pick my numbers' },
+  'articles.nextSteps': {
+    es: 'Después eliges tus números y apartas tu compra; al final te mostramos cómo pagar.',
+    en: 'Next you pick your numbers and reserve your order; then we show you how to pay.',
+  },
+  'articles.pickup': { es: 'Recoger en persona', en: 'Pick up in person' },
+  'articles.shipping': { es: 'Envío a domicilio', en: 'Home delivery' },
+  'articles.freeShipping': { es: 'Envío gratis', en: 'Free shipping' },
+  'articles.shippingCost': { es: 'Envío {amount}', en: 'Shipping {amount}' },
+  'articles.each': { es: '{price} c/u', en: '{price} each' },
+  'articles.tier': { es: 'Desde {qty}: {price} c/u', en: 'From {qty}: {price} each' },
+  'articles.bundle': { es: '{qty} por {price}', en: '{qty} for {price}' },
+  'articles.maxReached': { es: 'Máximo {n} por pedido', en: 'Maximum {n} per order' },
+  'articles.raffleCap': {
+    es: 'Máximo {n} boletos por pedido: no alcanza para este artículo',
+    en: 'Up to {n} tickets per order: not enough for this item',
+  },
+  'articles.photo': { es: 'Foto {n} de {name}', en: 'Photo {n} of {name}' },
+  'articles.dealHint': {
+    es: 'Agrega {add} más y {at} piezas te salen en {total}',
+    en: 'Add {add} more and get {at} for {total}',
+  },
+  'articles.youSave': { es: 'Ahorras {amount}', en: 'You save {amount}' },
+  'articles.prev': { es: 'Artículos anteriores', en: 'Previous items' },
+  'articles.next': { es: 'Artículos siguientes', en: 'Next items' },
+  'articles.seeMore': { es: 'Ver detalles', en: 'See details' },
+
+  // ── Página de la rifa en "modo artículo" (canjear los boletos de regalo) ──
+  'articleMode.badge': { es: 'Tu compra', en: 'Your purchase' },
+  'articleMode.pickN': { es: 'Elige tus {n} números de la suerte', en: 'Pick your {n} lucky numbers' },
+  'articleMode.machineN': {
+    es: 'La maquinita elige tus {n} números de la suerte',
+    en: 'The lucky machine picks your {n} lucky numbers',
+  },
+  'articleMode.progress': { es: '{done} de {total} números', en: '{done} of {total} numbers' },
+  'articleMode.missing': { es: 'Te faltan {n}', en: '{n} to go' },
+  'articleMode.ready': { es: '¡Listo! Ya elegiste todos tus números', en: 'Done! You picked all your numbers' },
+  'articleMode.continue': { es: 'Continuar', en: 'Continue' },
+  'articleMode.change': { es: 'Cambiar artículo', en: 'Change item' },
+  'articleMode.tooMany': {
+    es: 'Esta rifa permite máximo {n} boletos por pedido y una sola pieza de este artículo da más. Elige otra rifa desde la página principal.',
+    en: 'This giveaway allows up to {n} tickets per order, and a single one of this item gives more. Pick another giveaway from the home page.',
+  },
+  'articleMode.unavailable': {
+    es: 'Este artículo ya no está disponible. Elige otro desde la página principal.',
+    en: 'This item is no longer available. Pick another one from the home page.',
+  },
+  'articleMode.spinRest': { es: '¡Elegir los {n} que faltan!', en: 'Pick the {n} remaining!' },
+  'articleMode.reroll': { es: 'Volver a girar todos', en: 'Spin all again' },
+  'articleMode.fullHint': {
+    es: 'Ya tienes todos tus números. Para cambiar uno, quítalo arriba y elige otro.',
+    en: 'You have all your numbers. To change one, remove it above and pick another.',
+  },
+
+  // ── Entrega del artículo (formulario del comprador) ──
+  'delivery.title': { es: '¿Cómo quieres recibir tu artículo?', en: 'How do you want to get your item?' },
+  // Título cuando el artículo tiene una sola forma de entrega (no hay nada que elegir).
+  'delivery.titleOne': { es: 'Entrega', en: 'Delivery' },
+  // Costo de una forma de entrega sin cargo ("Envío a domicilio · Gratis").
+  'delivery.free': { es: 'Gratis', en: 'Free' },
+  'delivery.street': { es: 'Calle y número', en: 'Street and number' },
+  'delivery.neighborhood': { es: 'Colonia (opcional)', en: 'Apt / suite (optional)' },
+  'delivery.city': { es: 'Ciudad o municipio', en: 'City' },
+  'delivery.zip': { es: 'Código postal', en: 'ZIP code' },
+  'delivery.references': { es: 'Referencias (opcional)', en: 'Delivery notes (optional)' },
+  'delivery.errStreet': { es: 'Escribe calle y número', en: 'Enter street and number' },
+  'delivery.errCity': { es: 'Escribe tu ciudad o municipio', en: 'Enter your city' },
+  'delivery.errState': { es: 'Selecciona tu estado', en: 'Select your state' },
+  'delivery.errZip': { es: 'El código postal es de 5 dígitos', en: 'ZIP code must be 5 digits' },
+  'delivery.pickupWhere': { es: 'Dónde recoger', en: 'Pickup details' },
+  'delivery.errMethod': { es: 'Elige cómo quieres recibir tu artículo', en: 'Choose how you want to get your item' },
+  'delivery.address': { es: 'Dirección de envío', en: 'Shipping address' },
+  'delivery.stateHint': {
+    es: 'El estado de envío es el que elegiste arriba.',
+    en: 'The shipping state is the one you picked above.',
+  },
+  'delivery.pending': { es: 'Entrega pendiente', en: 'Delivery pending' },
+  'delivery.delivered': { es: 'Entregado', en: 'Delivered' },
+  'buyer.reserveArticle': { es: 'Apartar mi compra', en: 'Reserve my purchase' },
+  'buyer.items': { es: 'Artículos', en: 'Items' },
+  'buyer.shipping': { es: 'Envío', en: 'Shipping' },
+  'buyer.total': { es: 'Total', en: 'Total' },
+  'receipt.article': { es: 'Artículo', en: 'Item' },
+  'receipt.delivery': { es: 'Entrega', en: 'Delivery' },
+  'verify.payWith': { es: 'Este artículo se paga con: {methods}', en: 'Pay for this item with: {methods}' },
+
 } as const satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof MESSAGES;
