@@ -1,0 +1,36 @@
+{
+  "id": "/admin",
+  "name": "Bismark",
+  "short_name": "Bismark",
+  "description": "Administra tus rifas desde el celular: órdenes, pagos, boletos y avisos de cada apartado.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "theme_color": "#0A0A0A",
+  "background_color": "#0A0A0A",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/bismark-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/bismark-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/bismark-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/bismark-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Órdenes pendientes",
+      "short_name": "Pendientes",
+      "url": "/admin/ordenes/pendientes",
+      "icons": [{ "src": "/bismark-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Nueva rifa",
+      "short_name": "Nueva rifa",
+      "url": "/admin/rifas/nueva",
+      "icons": [{ "src": "/bismark-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
